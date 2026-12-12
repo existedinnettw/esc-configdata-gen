@@ -58,6 +58,16 @@ esc-configdata-gen -d 050C08EE1027 | esc-configdata-gen -e
 050C08EE1027
 ```
 
+## build
+
+Needs [Conan](https://conan.io) 2 and a compiler that supports `import std` (tested with GCC 15.2). Conan provides CMake (>= 4.5.1) and Ninja.
+
+```bash
+conan build . --build=missing
+```
+
+The code is module based (`import std;`). Slow third-party headers are each included in a single file, `src/config-toml.cpp` (reflect-cpp) and `src/cli.cpp` (argparse), to keep rebuilds fast.
+
 ## overview
 
 ```mermaid

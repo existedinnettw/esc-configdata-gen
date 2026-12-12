@@ -1,13 +1,6 @@
-module;
-// Standard headers required by implementation
-#include <cstdint>
-#include <bitset>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <vector>
-#include <cstring>  // for memcpy
 module esc_configdata;
+
+import std.compat; // std + global names such as ::uint8_t, ::size_t
 
 uint8_t
 to_raw(const PDI_control& pdi_control)
@@ -167,7 +160,7 @@ from_raw<Sync_signal_pulse_length>(const uint16_t& bits)
 
 
 /**
- * Write field bits into a bitset using memcpy (little-endian)
+ * Write field bits into a bitset using bit_cast (little-endian)
  * @param bits the bitset to write to
  * @param offset the current byte offset from the start
  * @param value the value to write
@@ -179,9 +172,9 @@ write_field_bits(SII_config_data_bits& bits, size_t& offset, const T& value)
   auto raw_value = to_raw(value);
   size_t field_size = sizeof(raw_value);
   
-  // Create a temporary array to hold the bytes
-  uint8_t temp_bytes[sizeof(raw_value)];
-  memcpy(temp_bytes, &raw_value, field_size);
+  // View the value as raw bytes.
+  // Not memcpy: calling it through `import std` crashes GCC 15 (ICE in nonnull_arg_p)
+  auto temp_bytes = std::bit_cast<std::array<uint8_t, sizeof(raw_value)>>(raw_value);
   
   // Copy each byte bit by bit into the bitset (from MSB side like original algorithm)
   for (size_t byte_idx = 0; byte_idx < field_size; ++byte_idx) {
@@ -224,14 +217,13 @@ to_raw(const SII_config_data& sii_config_data)
   return bits;
 }
 
-// Helper function to extract uint8_t and uint16_t from bitset using memcpy (little-endian)
+// Helper function to extract uint8_t and uint16_t from bitset using bit_cast (little-endian)
 template<typename T>
 T
 extract_field(const SII_config_data_bits& bits, size_t& offset)
 {
-  T value = 0;
   size_t field_size = sizeof(T);
-  uint8_t temp_bytes[sizeof(T)];
+  std::array<uint8_t, sizeof(T)> temp_bytes;
   
   // Extract bytes bit by bit (from MSB side, matching write_field_bits)
   for (size_t byte_idx = 0; byte_idx < field_size; ++byte_idx) {
@@ -245,11 +237,9 @@ extract_field(const SII_config_data_bits& bits, size_t& offset)
     temp_bytes[byte_idx] = byte_val;
   }
   
-  // Use memcpy to reconstruct the value (respects host endianness)
-  memcpy(&value, temp_bytes, sizeof(value));
-  
   offset += field_size;
-  return value;
+  // Reconstruct the value (respects host endianness)
+  return std::bit_cast<T>(temp_bytes);
 }
 
 SII_config_data

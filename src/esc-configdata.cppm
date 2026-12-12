@@ -1,15 +1,6 @@
-module;
-#include <bit> //bit_cast
-#include <bitset>
-#include <cstdint>
-#include <iomanip> // For std::setw and std::setfill
-#include <iostream>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <vector>
-
 export module esc_configdata;
+
+import std.compat; // std + global names such as ::uint8_t
 
 export template<typename T>
 T

@@ -23,9 +23,12 @@ class esc_configdata_genRecipe(ConanFile):
     def requirements(self):
         self.requires("argparse/[>=3.2 <4]")
         # with_toml=True
-        self.requires("reflect-cpp/[>=0.18.0 <1]")
-        self.test_requires("gtest/[>=1.16.0 <2]")
-        self.build_requires("cmake/[>=4.2.0 <5]")
+        self.requires("reflect-cpp/[>=0.25.0 <1]")
+        self.test_requires("gtest/[>=1.18.0 <2]")
+        # cmake 4.5 is the first release with non-experimental `import std`
+        self.tool_requires("cmake/[>=4.5.1 <5]")
+        # C++ modules need a Ninja generator
+        self.tool_requires("ninja/[>=1.13.2 <2]")
 
     def configure(self):
         self.settings.compiler.cppstd = "23"
@@ -38,7 +41,7 @@ class esc_configdata_genRecipe(ConanFile):
     def generate(self):
         deps = CMakeDeps(self)
         deps.generate()
-        tc = CMakeToolchain(self)
+        tc = CMakeToolchain(self, generator="Ninja")
         tc.generate()
 
     def build(self):

@@ -1,7 +1,6 @@
-module;
-#include <string>
-
 export module util;
+
+import std;
 
 export std::string
 reverseBlocksOrderInToml(const std::string& toml);

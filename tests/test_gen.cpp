@@ -1,16 +1,11 @@
+// gtest needs to stay a header: modules cannot export macros (TEST, EXPECT_EQ, ...)
+// GCC requires textual #includes to come before imports that expose std entities
+#include <gtest/gtest.h>
+
+import std;
+import config_toml;
 import esc_configdata;
 import util;
-
-#include <gtest/gtest.h>
-#include <rfl.hpp>
-#include <rfl/Generic.hpp>
-#include <rfl/json.hpp>
-#include <rfl/toml.hpp>
-
-#include <bit> //bit_cast
-#include <format>
-#include <iostream>
-#include <string>
 
 using ::testing::Test;
 
@@ -97,10 +92,9 @@ TEST(EscConfigDataTest, DecodeFunction)
   EXPECT_EQ(pdi_spi_config.spi_mode, SPI_mode::spi_mode_3);
   EXPECT_EQ(pdi_spi_config.spi_irq_driver_polarity, Output_driver_polarity::push_pull_active_low);
 
-  // reflect-cpp?
-  // print(pdi_spi_config);
-  std::cout << rfl::toml::write(pdi_spi_config) << "\n\n";
-  std::cout << rfl::toml::write(sync_sig_latch_mode) << "\n\n";
+  std::cout << to_toml(SII_config_data{ .pdi_spi_config = pdi_spi_config,
+                                        .sync_signal_latch_mode = sync_sig_latch_mode })
+            << "\n\n";
 }
 
 
@@ -145,7 +139,7 @@ TEST(EscConfigDataTest, SII_config_data_to_raw_test)
 
   EXPECT_EQ(binaryToHexString(raw_bits.to_string()), "050D08EE1027");
 
-  // std::cout << rfl::toml::write(sii_config_data) << "\n\n";
+  // std::cout << to_toml(sii_config_data) << "\n\n";
 }
 
 TEST(EscConfigDataTest, SII_config_data_from_raw_test)
@@ -159,13 +153,29 @@ TEST(EscConfigDataTest, SII_config_data_from_raw_test)
 
   SII_config_data sii_config_data = from_raw(raw_bits);
   std::cout << "Decoded SII_config_data:\n";
-  std::cout << rfl::toml::write(sii_config_data) << "\n\n";
+  std::cout << to_toml(sii_config_data) << "\n\n";
 
   // then back to raw_hex
   auto repeat_raw_bits = to_raw(sii_config_data);
   std::string repeat_raw_bin = repeat_raw_bits.to_string();
   std::string repeat_raw_hex2 = binaryToHexString(repeat_raw_bin);
   EXPECT_EQ(repeat_raw_hex, repeat_raw_hex2);
+}
+
+TEST(ConfigTomlTest, RoundTrip)
+{
+  std::string raw_hex = "050C08EE1027";
+  SII_config_data config = from_raw(SII_config_data_bits(hexToBinaryString(raw_hex)));
+
+  auto parsed = from_toml(to_toml(config));
+  ASSERT_TRUE(parsed.has_value());
+  EXPECT_EQ(binaryToHexString(to_raw(*parsed).to_string()), raw_hex);
+}
+
+TEST(ConfigTomlTest, InvalidInput)
+{
+  EXPECT_FALSE(from_toml("not toml [").has_value());
+  EXPECT_FALSE(from_toml("unrelated = 1").has_value());
 }
 
 TEST(UtilTest, ReverseBlocksOrderInToml)
