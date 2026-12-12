@@ -1,12 +1,6 @@
-module;
-
-#include <algorithm> // For std::reverse
-#include <iostream>
-#include <sstream> // For std::stringstream
-#include <string>
-#include <vector>
-
 module util;
+
+import std;
 
 std::string
 reverseBlocksOrderInToml(const std::string& toml)
@@ -102,7 +96,7 @@ reverseBlocksOrderInToml(const std::string& toml)
     }
     
     // Add sections in reversed order
-    for (size_t i = 0; i < sections.size(); ++i) {
+    for (std::size_t i = 0; i < sections.size(); ++i) {
         result += sections[i];
         if (i < sections.size() - 1) {
             result += "\n\n";  // Add double newline between sections
